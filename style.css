@@ -32,7 +32,7 @@ a { color: inherit; }
 
 .site-title {
   font-size: var(--title-size);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
   /* Barlow leaves ~0.19em above the capitals and ~0.09em below the baseline;
      trim both so the padding around the name looks even. */

@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Pull credits from the "Grid creator with hover" Google Sheet into credits.json.
+
+    ./update                     # read the live Google Sheet
+    ./update path/to/sheet.xlsx  # or a downloaded copy (.xlsx or .csv)
+
+Workflow: add a Spotify album link in a new row of the sheet, let the sheet's
+script fill in IMAGE / TITLE / ARTIST / RELEASE DATE, then run ./update and
+commit credits.json.
+
+The sheet must be viewable by anyone with the link (Share > General access).
+"""
+
+import csv
+import io
+import json
+import re
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+SHEET_ID = "1pIpSj5_rU0U-luBvTnGrLA5zzQ_UyaFoDvXyqyofMhw"
+SHEET_GID = "0"
+CSV_URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=csv&gid={SHEET_GID}"
+OUT = Path(__file__).resolve().parent / "credits.json"
+
+HREF = re.compile(r'href="([^"]+)"')
+ALBUM_ID = re.compile(r"open\.spotify\.com/(album|track)/([A-Za-z0-9]{22})")
+
+
+def fetch_rows():
+    try:
+        with urllib.request.urlopen(CSV_URL, timeout=30) as r:
+            text = r.read().decode("utf-8")
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            sys.exit("Can't read the sheet. In Google Sheets: Share > General access > "
+                     "'Anyone with the link' (Viewer).")
+        raise
+    return list(csv.reader(io.StringIO(text)))
+
+
+def read_xlsx(path):
+    """Read the first sheet of an .xlsx export (File > Download > .xlsx) without openpyxl."""
+    import datetime
+    import xml.etree.ElementTree as ET
+    import zipfile
+
+    m = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+    z = zipfile.ZipFile(path)
+    shared = []
+    if "xl/sharedStrings.xml" in z.namelist():
+        for si in ET.fromstring(z.read("xl/sharedStrings.xml")).iter(f"{m}si"):
+            shared.append("".join(t.text or "" for t in si.iter(f"{m}t")))
+
+    def col_index(ref):
+        n = 0
+        for ch in re.match(r"[A-Z]+", ref).group():
+            n = n * 26 + ord(ch) - 64
+        return n - 1
+
+    rows = []
+    for row in ET.fromstring(z.read("xl/worksheets/sheet1.xml")).iter(f"{m}row"):
+        cells = {}
+        for c in row.iter(f"{m}c"):
+            v, t = c.find(f"{m}v"), c.get("t")
+            if t == "s" and v is not None:
+                val = shared[int(v.text)]
+            elif t == "inlineStr":
+                val = "".join(x.text or "" for x in c.iter(f"{m}t"))
+            else:
+                val = v.text if v is not None else ""
+            cells[col_index(c.get("r"))] = val
+        rows.append([cells.get(i, "") for i in range(max(cells, default=-1) + 1)])
+
+    # Excel stores dates as day counts; turn RELEASE DATE back into YYYY-MM-DD.
+    header = [h.strip().upper() for h in rows[0]]
+    if "RELEASE DATE" in header:
+        i = header.index("RELEASE DATE")
+        for r in rows[1:]:
+            if i < len(r) and re.fullmatch(r"\d+(\.0+)?", r[i]):
+                r[i] = (datetime.date(1899, 12, 30) + datetime.timedelta(days=int(float(r[i])))).isoformat()
+    return rows
+
+
+def read_file(path):
+    if path.lower().endswith(".xlsx"):
+        return read_xlsx(path)
+    with open(path, newline="", encoding="utf-8") as f:
+        return list(csv.reader(f))
+
+
+def clean_url(url):
+    """Drop the ?si= tracking param."""
+    return url.split("?")[0].strip()
+
+
+def parse(rows):
+    header = [h.strip().upper() for h in rows[0]]
+    col = {name: header.index(name) for name in
+           ("SPOTIFY URL", "IMAGE", "TITLE", "ARTIST", "RELEASE DATE")}
+    snippet_col = next((i for i, h in enumerate(header) if h.startswith("COPY")), None)
+
+    credits, seen, skipped = [], set(), []
+    for n, row in enumerate(rows[1:], start=2):
+        row += [""] * (len(header) - len(row))
+        get = lambda name: row[col[name]].strip()
+        if not get("SPOTIFY URL"):
+            continue
+        if not (get("TITLE") and get("IMAGE")):
+            skipped.append(n)
+            continue
+
+        # The link inside the generated HTML is kept with its row's title/artist,
+        # so prefer it over column A in case the columns ever get sorted separately.
+        url = get("SPOTIFY URL")
+        if snippet_col is not None:
+            m = HREF.search(row[snippet_col])
+            if m:
+                url = m.group(1)
+        url = clean_url(url)
+
+        m = ALBUM_ID.search(url)
+        key = m.group(2) if m else url
+        if key in seen:
+            continue
+        seen.add(key)
+
+        credits.append({
+            "title": get("TITLE"),
+            "artist": get("ARTIST"),
+            "image": get("IMAGE"),
+            "url": url,
+            "release_date": get("RELEASE DATE"),
+        })
+
+    credits.sort(key=lambda c: c["release_date"], reverse=True)
+    return credits, skipped
+
+
+def main():
+    rows = read_file(sys.argv[1]) if len(sys.argv) > 1 else fetch_rows()
+    credits, skipped = parse(rows)
+
+    old = json.loads(OUT.read_text()) if OUT.exists() else []
+    old_urls = {c["url"] for c in old}
+    new_urls = {c["url"] for c in credits}
+
+    OUT.write_text(json.dumps(credits, indent=2, ensure_ascii=False) + "\n")
+
+    for c in credits:
+        if c["url"] not in old_urls:
+            print(f"  + {c['title']} - {c['artist']}")
+    for c in old:
+        if c["url"] not in new_urls:
+            print(f"  - {c['title']} - {c['artist']}")
+    for n in skipped:
+        print(f"  ! row {n} has a link but no title/image yet; run the sheet's script, then ./update again")
+    print(f"credits.json: {len(credits)} credits")
+
+
+if __name__ == "__main__":
+    main()

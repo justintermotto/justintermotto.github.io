@@ -176,6 +176,24 @@ def read_file(path):
         return list(csv.reader(f))
 
 
+def normalize_date(value):
+    """Return YYYY-MM-DD (or YYYY / YYYY-MM, as Spotify gives for some old releases)
+    whatever format the sheet displays the date in, so sorting is always correct."""
+    import datetime
+    v = value.strip()
+    if re.fullmatch(r"\d{4}(-\d{2}){0,2}", v):
+        return v
+    if re.fullmatch(r"\d+(\.\d+)?", v):  # spreadsheet day number
+        return (datetime.date(1899, 12, 30) + datetime.timedelta(days=int(float(v)))).isoformat()
+    for fmt in ("%m/%d/%Y", "%m/%d/%y", "%Y/%m/%d", "%d.%m.%Y", "%B %d, %Y", "%b %d, %Y"):
+        try:
+            return datetime.datetime.strptime(v, fmt).date().isoformat()
+        except ValueError:
+            pass
+    print(f"  ! couldn't read release date {value!r}; it will sort last")
+    return v
+
+
 def clean_url(url):
     """Drop the ?si= tracking param."""
     return url.split("?")[0].strip()
@@ -217,10 +235,11 @@ def parse(rows):
             "artist": get("ARTIST"),
             "image": get("IMAGE"),
             "url": url,
-            "release_date": get("RELEASE DATE"),
+            "release_date": normalize_date(get("RELEASE DATE")),
         })
 
-    credits.sort(key=lambda c: c["release_date"], reverse=True)
+    # Newest first; anything without a readable date goes to the end.
+    credits.sort(key=lambda c: c["release_date"] if re.match(r"\d{4}", c["release_date"]) else "", reverse=True)
     return credits, skipped
 
 

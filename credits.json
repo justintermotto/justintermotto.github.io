@@ -1,5 +1,19 @@
 [
   {
+    "title": "Live at Carnegie Hall",
+    "artist": "Cameron Winter",
+    "image": "https://i.scdn.co/image/ab67616d0000b2739f7045289e0dc19f1d45aa5d",
+    "url": "https://open.spotify.com/album/5FjFRlo7diqzHNpVz5wJCt",
+    "release_date": "2026-10-09"
+  },
+  {
+    "title": "Keep it a Memory",
+    "artist": "Glom",
+    "image": "https://i.scdn.co/image/ab67616d0000b2738ec43513bdd1cbbef78c34b5",
+    "url": "https://open.spotify.com/album/4oGhT8p36w2VvXjBz3eCpJ",
+    "release_date": "2026-08-28"
+  },
+  {
     "title": "Fleeting",
     "artist": "Sarah Kinsley",
     "image": "https://i.scdn.co/image/ab67616d0000b2739370c420f5dcc2711ca6a41f",
@@ -152,6 +166,13 @@
     "image": "https://i.scdn.co/image/ab67616d0000b273df2820bc745a799a19972a9f",
     "url": "https://open.spotify.com/album/5ucPdWDzfyiYXEDC1aC80x",
     "release_date": "2022-08-19"
+  },
+  {
+    "title": "Linger",
+    "artist": "Tommy Goodroad",
+    "image": "https://i.scdn.co/image/ab67616d0000b273a0292737b296f42fb7c4863f",
+    "url": "https://open.spotify.com/track/1GJrv6q4Nbw0BBWJzergPR",
+    "release_date": "2022-05-20"
   },
   {
     "title": "British",

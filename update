@@ -1,44 +1,129 @@
 #!/usr/bin/env python3
-"""Pull credits from the "Grid creator with hover" Google Sheet into credits.json.
+"""Pull credits from the "Grid creator with hover" Google Sheet into credits.json,
+then commit and push so the site updates.
 
-    ./update                     # read the live Google Sheet
-    ./update path/to/sheet.xlsx  # or a downloaded copy (.xlsx or .csv)
+    ./update                     # read the sheet, write credits.json, commit + push
+    ./update --no-push           # same, but leave committing/pushing to you
+    ./update path/to/sheet.xlsx  # read a downloaded copy (.xlsx or .csv) instead
 
-Workflow: add a Spotify album link in a new row of the sheet, let the sheet's
-script fill in IMAGE / TITLE / ARTIST / RELEASE DATE, then run ./update and
-commit credits.json.
+Workflow: paste a Spotify album or track link in a new row of the sheet, run
+Credits > Fill in Spotify data in the sheet, then run ./update.
 
-The sheet must be viewable by anyone with the link (Share > General access).
+The sheet stays private. ./update reads it as a Google service account that the
+sheet is shared with (Viewer). Its key file lives outside the repo, by default at
+~/.config/justintermotto/service-account.json (or set GOOGLE_SERVICE_ACCOUNT_KEY).
 """
 
+import base64
 import csv
 import io
 import json
+import os
 import re
+import subprocess
 import sys
+import tempfile
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
 SHEET_ID = "1pIpSj5_rU0U-luBvTnGrLA5zzQ_UyaFoDvXyqyofMhw"
-SHEET_GID = "0"
-CSV_URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=csv&gid={SHEET_GID}"
-OUT = Path(__file__).resolve().parent / "credits.json"
+SHEET_RANGE = "A:F"  # first tab
+KEY_FILE = Path(os.environ.get("GOOGLE_SERVICE_ACCOUNT_KEY",
+                               "~/.config/justintermotto/service-account.json")).expanduser()
+REPO = Path(__file__).resolve().parent
+OUT = REPO / "credits.json"
 
 HREF = re.compile(r'href="([^"]+)"')
-ALBUM_ID = re.compile(r"open\.spotify\.com/(album|track)/([A-Za-z0-9]{22})")
+SPOTIFY_ID = re.compile(r"open\.spotify\.com/(album|track)/([A-Za-z0-9]{22})")
+
+SETUP_HELP = f"""No Google service account key found at {KEY_FILE}
+
+One-time setup (see README > "Setting up ./update"):
+  1. Create a service account in Google Cloud with the Google Sheets API enabled
+     and download a JSON key for it.
+  2. Save the key to {KEY_FILE}
+  3. Share the sheet with the service account's email address (Viewer).
+
+Or run ./update with a downloaded copy: ./update path/to/sheet.xlsx"""
+
+
+# ---------------------------------------------------------------- google auth
+
+def _b64url(data):
+    return base64.urlsafe_b64encode(data).rstrip(b"=")
+
+
+def _sign_rs256(message, private_key_pem):
+    """RS256-sign with macOS's built-in openssl, so no Python packages are needed."""
+    with tempfile.NamedTemporaryFile("w", suffix=".pem", delete=False) as f:
+        os.chmod(f.name, 0o600)
+        f.write(private_key_pem)
+    try:
+        return subprocess.run(["openssl", "dgst", "-sha256", "-sign", f.name],
+                              input=message, capture_output=True, check=True).stdout
+    finally:
+        os.unlink(f.name)
+
+
+def google_access_token(scope):
+    if not KEY_FILE.exists():
+        sys.exit(SETUP_HELP)
+    key = json.loads(KEY_FILE.read_text())
+    now = int(time.time())
+    header = _b64url(json.dumps({"alg": "RS256", "typ": "JWT"}).encode())
+    claims = _b64url(json.dumps({
+        "iss": key["client_email"], "scope": scope, "aud": key["token_uri"],
+        "iat": now, "exp": now + 3600,
+    }).encode())
+    unsigned = header + b"." + claims
+    jwt = unsigned + b"." + _b64url(_sign_rs256(unsigned, key["private_key"]))
+    body = urllib.parse.urlencode({
+        "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        "assertion": jwt.decode(),
+    }).encode()
+    with urllib.request.urlopen(key["token_uri"], data=body, timeout=30) as r:
+        return json.load(r)["access_token"], key["client_email"]
 
 
 def fetch_rows():
+    token, email = google_access_token("https://www.googleapis.com/auth/spreadsheets.readonly")
+    url = (f"https://sheets.googleapis.com/v4/spreadsheets/{SHEET_ID}/values/"
+           f"{urllib.parse.quote(SHEET_RANGE)}?valueRenderOption=FORMATTED_VALUE")
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
     try:
-        with urllib.request.urlopen(CSV_URL, timeout=30) as r:
-            text = r.read().decode("utf-8")
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r).get("values", [])
     except urllib.error.HTTPError as e:
-        if e.code in (401, 403):
-            sys.exit("Can't read the sheet. In Google Sheets: Share > General access > "
-                     "'Anyone with the link' (Viewer).")
+        if e.code in (403, 404):
+            sys.exit(f"Google refused access to the sheet. Share it with {email} (Viewer), "
+                     "and make sure the Google Sheets API is enabled for the project.")
         raise
-    return list(csv.reader(io.StringIO(text)))
+
+
+# ---------------------------------------------------------------- git
+
+def git(*args, check=True):
+    return subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True, check=check)
+
+
+def pull():
+    r = git("pull", "--rebase", "--autostash", "--quiet", check=False)
+    if r.returncode != 0:
+        sys.exit("git pull failed; fix that first, then run ./update again:\n" + r.stderr)
+
+
+def ship(summary):
+    if not git("status", "--porcelain", "--", OUT.name).stdout.strip():
+        print("No changes to publish.")
+        return
+    git("commit", "--quiet", "-m", summary, "--", OUT.name)
+    r = git("push", "--quiet", check=False)
+    if r.returncode != 0:
+        sys.exit("Committed, but git push failed:\n" + r.stderr)
+    print("Pushed. The site updates in a minute or two.")
 
 
 def read_xlsx(path):
@@ -121,7 +206,7 @@ def parse(rows):
                 url = m.group(1)
         url = clean_url(url)
 
-        m = ALBUM_ID.search(url)
+        m = SPOTIFY_ID.search(url)
         key = m.group(2) if m else url
         if key in seen:
             continue
@@ -140,24 +225,34 @@ def parse(rows):
 
 
 def main():
-    rows = read_file(sys.argv[1]) if len(sys.argv) > 1 else fetch_rows()
+    args = sys.argv[1:]
+    push = "--no-push" not in args
+    files = [a for a in args if not a.startswith("--")]
+
+    if push:
+        pull()
+    rows = read_file(files[0]) if files else fetch_rows()
     credits, skipped = parse(rows)
 
     old = json.loads(OUT.read_text()) if OUT.exists() else []
     old_urls = {c["url"] for c in old}
     new_urls = {c["url"] for c in credits}
+    added = [c for c in credits if c["url"] not in old_urls]
+    removed = [c for c in old if c["url"] not in new_urls]
 
     OUT.write_text(json.dumps(credits, indent=2, ensure_ascii=False) + "\n")
 
-    for c in credits:
-        if c["url"] not in old_urls:
-            print(f"  + {c['title']} - {c['artist']}")
-    for c in old:
-        if c["url"] not in new_urls:
-            print(f"  - {c['title']} - {c['artist']}")
+    for c in added:
+        print(f"  + {c['title']} - {c['artist']}")
+    for c in removed:
+        print(f"  - {c['title']} - {c['artist']}")
     for n in skipped:
-        print(f"  ! row {n} has a link but no title/image yet; run the sheet's script, then ./update again")
+        print(f"  ! row {n} has a link but no title/image yet; run Credits > Fill in Spotify data, then ./update again")
     print(f"credits.json: {len(credits)} credits")
+
+    if push:
+        names = [f"+{c['title']}" for c in added] + [f"-{c['title']}" for c in removed]
+        ship("Update credits" + (": " + ", ".join(names) if names else ""))
 
 
 if __name__ == "__main__":

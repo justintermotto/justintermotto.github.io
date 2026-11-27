@@ -1,0 +1,3 @@
+# Google service account keys must never be committed
+*service-account*.json
+.DS_Store

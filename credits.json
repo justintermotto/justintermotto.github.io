@@ -28,6 +28,13 @@
     "release_date": "2026-02-13"
   },
   {
+    "title": "Gnawa Love",
+    "artist": "Samir Langus",
+    "image": "https://i.scdn.co/image/ab67616d0000b273bfa10444ab42abd634dbaec2",
+    "url": "https://open.spotify.com/album/2svpnVwGHPqhtH9lUiv6AK",
+    "release_date": "2026-02-13"
+  },
+  {
     "title": "Moonbeam",
     "artist": "Cassandra Coleman",
     "image": "https://i.scdn.co/image/ab67616d0000b273772103ddcff1eee027253fe5",
@@ -40,6 +47,13 @@
     "image": "https://i.scdn.co/image/ab67616d0000b27366ec2c4d6fd26ccc6c89b737",
     "url": "https://open.spotify.com/album/7J2xMPW7fGIM3sGtzSLW7u",
     "release_date": "2025-10-30"
+  },
+  {
+    "title": "Hourglass",
+    "artist": "Antibalas",
+    "image": "https://i.scdn.co/image/ab67616d0000b273435e6f17bc36621c0d067270",
+    "url": "https://open.spotify.com/album/1AV2d3bmlYpAjp5CXDogHv",
+    "release_date": "2025-10-24"
   },
   {
     "title": "Good Friends",
@@ -70,10 +84,24 @@
     "release_date": "2025-04-11"
   },
   {
+    "title": "Surrender Your Gender",
+    "artist": "Laura Jane Grace, Lee Ranaldo, Jayne County, Kathi Wilcox, Jay Dee Daugherty, Am Taylor",
+    "image": "https://i.scdn.co/image/ab67616d0000b273dca607a44c88e7c256dbf41e",
+    "url": "https://open.spotify.com/track/5EeYfQDgGPy98yif9mLRoV",
+    "release_date": "2024-11-22"
+  },
+  {
     "title": "Glassy star",
     "artist": "Nara's Room",
     "image": "https://i.scdn.co/image/ab67616d0000b273fe7511aad85571b723f3e1ca",
     "url": "https://open.spotify.com/album/10jgriTPMSZDglo8a6UajK",
+    "release_date": "2024-10-18"
+  },
+  {
+    "title": "We Belong (Extended Version)",
+    "artist": "Sinkane",
+    "image": "https://i.scdn.co/image/ab67616d0000b273359a0de45dc21aeb995fa75d",
+    "url": "https://open.spotify.com/album/69SxiIha499fHKkS9hri0o",
     "release_date": "2024-10-18"
   },
   {
@@ -103,6 +131,13 @@
     "image": "https://i.scdn.co/image/ab67616d0000b273e77a0af322b36dba36d320ab",
     "url": "https://open.spotify.com/album/3px1LELHad8uyDXcZSelLQ",
     "release_date": "2024-02-29"
+  },
+  {
+    "title": "Face of Fear",
+    "artist": "Taraneh",
+    "image": "https://i.scdn.co/image/ab67616d0000b27304f8db3fc5d9a7a9b0045a03",
+    "url": "https://open.spotify.com/album/4ICpqDJoGNdpbHc76yBVDs",
+    "release_date": "2023-12-03"
   },
   {
     "title": "Full Belly",
@@ -147,6 +182,13 @@
     "release_date": "2023-06-15"
   },
   {
+    "title": "Enjoy Your Time in the Sun",
+    "artist": "Ultra-Lite",
+    "image": "https://i.scdn.co/image/ab67616d0000b273b7089ebc5d7be354eb4984d1",
+    "url": "https://open.spotify.com/album/3kVzI41qsmaKEDy9YQnSQy",
+    "release_date": "2023-05-19"
+  },
+  {
     "title": "Downhill Daisy",
     "artist": "Ski Club",
     "image": "https://i.scdn.co/image/ab67616d0000b27388691263b89f07723b0aeaa6",
@@ -159,6 +201,13 @@
     "image": "https://i.scdn.co/image/ab67616d0000b2732ba504899948cc96baccee30",
     "url": "https://open.spotify.com/album/2oEykXPziX3wyGPTMU4A3g",
     "release_date": "2023-02-24"
+  },
+  {
+    "title": "For You, Now",
+    "artist": "Winkler",
+    "image": "https://i.scdn.co/image/ab67616d0000b2734b2188ccdeb5c75d4ad0c3e0",
+    "url": "https://open.spotify.com/album/5ahGWQZwN8NJhKuVl6z3DI",
+    "release_date": "2023-02-17"
   },
   {
     "title": "Diagonal",

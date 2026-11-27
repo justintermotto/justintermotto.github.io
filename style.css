@@ -3,6 +3,10 @@
 :root {
   --edge: clamp(16px, 2vw, 36px);   /* page side margin */
   --gap: clamp(12px, 2vw, 36px);    /* space between covers */
+  --title-size: clamp(1.9rem, 6.325vw, 7.1875rem);
+  --header-space: clamp(1.5rem, 3.5vw, 4rem); /* same visible space above and below the name */
+  /* The name's trimmed box is 0.72em tall, so this is the header's height on one line. */
+  --header-height: calc(0.72 * var(--title-size) + 2 * var(--header-space));
 }
 
 body {
@@ -23,14 +27,16 @@ a { color: inherit; }
   flex-wrap: wrap;
   column-gap: clamp(1.5rem, 5vw, 4rem);   /* breathing room between name and nav */
   row-gap: 0.5rem;
-  padding: 1.5rem var(--edge) 0;
-  margin-bottom: clamp(2rem, 5vw, 5.5rem);
+  padding: var(--header-space) var(--edge);
 }
 
 .site-title {
-  font-size: clamp(1.9rem, 5.5vw, 6.25rem);
+  font-size: var(--title-size);
   font-weight: 600;
   line-height: 1;
+  /* Barlow leaves ~0.19em above the capitals and ~0.09em below the baseline;
+     trim both so the padding around the name looks even. */
+  margin: -0.19em 0 -0.09em;
   text-transform: uppercase;
   text-decoration: none;
   white-space: nowrap;
@@ -41,7 +47,7 @@ a { color: inherit; }
   align-items: center;
   gap: 0.55em;                              /* About and the icon sit together */
   margin-left: auto;
-  font-size: clamp(1.2rem, 2vw, 2.4rem);
+  font-size: clamp(1.38rem, 3.91vw, 4.69rem);
 }
 .site-nav a {
   font-weight: 500;
@@ -103,7 +109,7 @@ a { color: inherit; }
   grid-template-columns: 1fr 1fr;
   gap: clamp(2rem, 8vw, 10rem);
   align-items: start;
-  padding: 2rem calc(var(--edge) * 2.5) var(--edge);
+  padding: 0 calc(var(--edge) * 2.5) var(--edge);
 }
 
 .about-text {
@@ -176,4 +182,27 @@ a { color: inherit; }
 @media (max-width: 760px) {
   .about { grid-template-columns: 1fr; }
   .about-text p { margin-bottom: 1.2em; }
+}
+
+/* Desktop: make the photos as large as fits on screen below the header (3:4 frame). */
+@media (min-width: 761px) {
+  /* Trim the line spacing above the first line, so the text starts level with the photo. */
+  .about-text { margin-top: -0.49em; }
+  .about-text p:last-child { margin-bottom: 0; }
+
+  .carousel {
+    height: max(20rem, calc(100svh - var(--header-height) - var(--header-space)));
+    aspect-ratio: 3 / 4;      /* width follows from the height */
+    max-width: 100%;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .carousel-track { flex: 1; min-height: 0; }
+  .carousel-track img { aspect-ratio: auto; height: 100%; }
+  .carousel-btn { top: 50%; }
+  .carousel-dots {
+    position: absolute; left: 0; right: 0; bottom: 1rem; margin: 0;
+    filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.7));  /* readable over light photos */
+  }
 }

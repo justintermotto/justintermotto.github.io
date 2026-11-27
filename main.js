@@ -29,4 +29,23 @@
     a.append(img, overlay);
     grid.append(a);
   }
+
+  // Touch screens can't hover: the first tap on a cover shows its title and artist,
+  // a second tap on the same cover opens it on Spotify.
+  const touch = matchMedia('(hover: none)');
+  let shown = null;
+  const show = (a) => {
+    shown?.classList.remove('show');
+    shown = a;
+    a?.classList.add('show');
+  };
+  grid.addEventListener('click', (e) => {
+    const a = e.target.closest('.album');
+    if (!touch.matches || !a || a === shown) return; // second tap: follow the link
+    e.preventDefault();
+    show(a);
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.album')) show(null); // tap elsewhere hides it
+  });
 })();

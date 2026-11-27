@@ -88,8 +88,11 @@ a { color: inherit; }
   opacity: 0;
   transition: opacity 0.25s ease;
 }
-.album:hover .overlay,
-.album:focus-visible .overlay { opacity: 1; }
+.album:focus-visible .overlay,
+.album.show .overlay { opacity: 1; }          /* .show: tapped once on a touch screen (main.js) */
+@media (hover: hover) {
+  .album:hover .overlay { opacity: 1; }
+}
 
 .album .title {
   font-size: clamp(1.1rem, 2.4vw, 3.2rem);
